@@ -1,3 +1,25 @@
+<#
+.SYNOPSIS
+    Эмулирует аппаратный отрыв накопителя, инициирует ребилд и логирует таймстемпы.
+
+.DESCRIPTION
+    Скрипт переходит в режим ожидания физического сбоя, непрерывно сканируя шину. 
+    При фиксации статуса 'Lost Communication' выполняет регламентное списание диска 
+    в статус 'Retired' по стандарту Microsoft, запускает асинхронную регенерацию 
+    (Repair-VirtualDisk -AsJob) и протоколирует точные метки времени ISO-8601 
+    для расчета чистого времени ребилда и задержки инициализации ядра ОС.
+
+.PARAMETER VDiskName
+    Имя восстанавливаемого виртуального диска (по умолчанию: 'HddVDisk').
+
+.EXAMPLE
+    $timing = .\03_simulate_failure_and_repair.ps1 -VDiskName "HddVDisk"
+    Ожидает отключения диска в VirtualBox и запускает процедуру регенерации.
+
+.NOTES
+    Закрывает замечания рецензента по фиксации меток времени t_failure, t_command, t_running.
+#>
+
 [CmdletBinding()]
 param (
     [Parameter(Mandatory=$false)][string]$VDiskName = "HddVDisk"

@@ -1,3 +1,30 @@
+<#
+.SYNOPSIS
+    Генерирует дискретный квант нагрузки I/O и рассчитывает перцентили задержки.
+
+.DESCRIPTION
+    Запускает утилиту Microsoft DiskSpd v2.3 в строгом режиме Direct I/O (флаг -h, 
+    без кэширования ОС) и подавляет фазы прогрева (-W0 -C0) для устранения временных 
+    противоречий. Парсит текстовый отчет утилиты и возвращает объект с истинными 
+    перцентилями задержки (p50, p95_Read, p95_Write, p95_Total, p99_Total).
+
+.PARAMETER TargetFile
+    Путь к тестовому файлу полезной нагрузки (по умолчанию: 'T:\payload.dat').
+
+.PARAMETER DurationSec
+    Длительность измерительного кванта в секундах (по умолчанию: 15).
+
+.PARAMETER OutputPath
+    Путь к файлу промежуточного текстового отчета DiskSpd.
+
+.EXAMPLE
+    $metrics = .\02_diskspd_quanta_benchmark.ps1 -DurationSec 15
+    Запускает 15-секундный квант и возвращает метрики задержки.
+
+.NOTES
+    Использует профиль нагрузки: 8КБ, Random, 70% Read / 30% Write, QD=2, 1 поток.
+#>
+
 [CmdletBinding()]
 param (
     [Parameter(Mandatory=$false)][string]$TargetFile = "T:\payload.dat",

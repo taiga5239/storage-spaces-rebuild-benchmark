@@ -1,3 +1,34 @@
+<#
+.SYNOPSIS
+    Выполняет холодную инициализацию пула Storage Spaces и тома Parity (Fixed).
+
+.DESCRIPTION
+    Скрипт полностью деинициализирует существующие дисковые пулы и тома, сбрасывает 
+    аллокацию слэбов (Slabs allocation reset) для устранения фрагментации, формирует 
+    чистый пул из 4 дисков и разворачивает виртуальный том Parity (3 колонки, Fixed 16GB). 
+    В финале выполняется синхронная преаллокация несжимаемого файла нагрузки через DiskSpd.
+
+.PARAMETER PoolName
+    Имя создаваемого пула Storage Spaces (по умолчанию: 'HddPool').
+
+.PARAMETER VDiskName
+    Имя виртуального диска с контролем четности (по умолчанию: 'HddVDisk').
+
+.PARAMETER DriveLetter
+    Буква логического тома в гостевой ОС (по умолчанию: 'T').
+
+.PARAMETER PayloadSizeGB
+    Объем эталонного файла данных в гигабайтах (по умолчанию: 8).
+
+.EXAMPLE
+    .\01_init_pool_and_vdisk.ps1 -PoolName "HddPool" -PayloadSizeGB 8
+    Инициализирует массив HDD и создает 8 ГБ тестовый файл T:\payload.dat.
+
+.NOTES
+    Авторы: Купецков К.А., Суровцев Е.А. (РГУ нефти и газа им. И.М. Губкина).
+    Требуются повышенные привилегии (Запуск от имени Администратора).
+#>
+
 [CmdletBinding()]
 param (
     [Parameter(Mandatory=$false)][string]$PoolName = "HddPool",
