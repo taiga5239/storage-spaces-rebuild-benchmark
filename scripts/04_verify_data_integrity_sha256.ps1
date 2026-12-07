@@ -1,0 +1,42 @@
+[CmdletBinding()]
+param (
+    [Parameter(Mandatory=$true)][string]$HashBefore,
+    [Parameter(Mandatory=$false)][string]$TargetFile = "T:\payload.dat",
+    [Parameter(Mandatory=$false)][string]$VDiskName = "HddVDisk"
+)
+
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host " [04] АППАРАТНАЯ ВЕРИФИКАЦИЯ ИЗБЫТОЧНОСТИ И ЦЕЛОСТНОСТИ" -ForegroundColor Cyan
+Write-Host "==========================================================" -ForegroundColor Cyan
+
+# 1. Возврат выпавшего диска в строй
+Get-PhysicalDisk | Where-Object OperationalStatus -like "*Lost Communication*" | Set-PhysicalDisk -Usage AutoSelect
+Start-Sleep -Seconds 3
+
+# 2. Опрос системных классов по Microsoft Learn
+$vdFinal = Get-VirtualDisk -FriendlyName $VDiskName
+$activeJobs = Get-StorageJob | Where-Object { $_.JobState -eq "Running" }
+
+# 3. Расчет контрольной суммы после восстановления
+$hashAfter = (Get-FileHash -Path $TargetFile -Algorithm SHA256).Hash
+
+$isHashValid = ($HashBefore -eq $hashAfter)
+$isStateValid = ($vdFinal.HealthStatus -eq "Healthy") -and 
+                ($vdFinal.OperationalStatus -eq "OK") -and 
+                ($vdFinal.PhysicalDiskRedundancy -ge 1) -and 
+                (-not $activeJobs)
+
+Write-Host "Результаты аппаратного контроля:" -ForegroundColor Gray
+Write-Host "  -> HealthStatus           : $($vdFinal.HealthStatus)"
+Write-Host "  -> OperationalStatus      : $($vdFinal.OperationalStatus)"
+Write-Host "  -> PhysicalDiskRedundancy : $($vdFinal.PhysicalDiskRedundancy)"
+Write-Host "  -> Незавершенные задачи   : $(if ($activeJobs) {$activeJobs.Count} else {'0'})"
+Write-Host "  -> Хэш SHA-256 совпадает  : $isHashValid"
+
+if ($isStateValid -and $isHashValid) {
+    Write-Host "`nСТАТУС: ИЗБЫТОЧНОСТЬ И ЦЕЛОСТНОСТЬ ДАННЫХ ВОССТАНОВЛЕНЫ НА 100%!" -ForegroundColor Green
+    return $true
+} else {
+    Write-Host "`nСТАТУС: ОТКАЗОУСТОЙЧИВОСТЬ НЕ ПОДТВЕРЖДЕНА (ОШИБКА)!" -ForegroundColor Red
+    return $false
+}
